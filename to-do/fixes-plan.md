@@ -205,6 +205,7 @@ Priorities:
 
 ### 4.6 Script modules versioning
 - **Problem:** `remove_version_scripts` does not cover script modules (`wp_enqueue_script_module`, WP 6.5+). Add a matching filter if projects use modules or the Interactivity API.
+- [x] Done (1.4.1: `script_module_loader_src`)
 
 ### 4.7 Annotations → PHP attributes
 - **Change:** `Database\Annotations` parses docblocks by regex. `Gutenberg`, `MetaBox` and `Page` already use PHP 8 attributes (`Netivo\Attributes\*`). Migrating `@Table` / `@Column` to attributes would remove the custom parser and be faster and safer. It could keep docblock parsing as a fallback for backward compatibility.
