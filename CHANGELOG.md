@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 1.4.2
+
+- Fixed the 1.4.1 menu-order fix not reaching subpages whose class overrides the constructor without an `$auto_register` parameter, e.g. `__construct( $path, $children ) { parent::__construct( $path, $children ); }`, which is how most themes write it. Such a child still hooked `admin_menu` inside its own constructor, before its parent, and the parent's later `register()` didn't move it, so the subpage still answered with a 403. A page built by its parent's `register_children()` now never registers itself, whatever its constructor passes on; the parent's `register()` registers it after the parent's own hooks
+
 ## Version 1.4.1
 
 - Fixed admin subpages answering with a 403 since 1.4. `Admin\Page::__construct()` built and registered the child pages before the parent hooked its own `admin_menu`, so `add_submenu_page()` ran before the parent's `add_menu_page()`. WordPress then filed each subpage under `admin_page_{slug}` instead of `{parent}_page_{slug}`, and `user_can_access_admin_page()` refused it. The constructor now only builds the children, and `register()` wires the page's own hooks first, then its children's

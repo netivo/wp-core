@@ -43,6 +43,13 @@ abstract class Page {
 	 * Maps each deprecated `_`-prefixed property to its replacement and original
 	 * default, so migrate_deprecated_properties() can detect a subclass override.
 	 */
+	/**
+	 * How many pages are building their children right now (see __construct()).
+	 *
+	 * @var int
+	 */
+	private static int $building_children = 0;
+
 	private const DEPRECATED_PROPERTIES = [
 		'_name'       => [ 'name', '' ],
 		'_type'       => [ 'type', 'main' ],
@@ -251,6 +258,14 @@ abstract class Page {
 	 *                             previous behaviour.
 	 */
 	public function __construct( $path, $children, bool $auto_register = true ) {
+		// A child built by its parent's register_children() never registers itself,
+		// even when its subclass constructor doesn't pass $auto_register on (most
+		// themes override __construct( $path, $children )). The parent's register()
+		// registers it after the parent's own hooks.
+		if ( self::$building_children > 0 ) {
+			$auto_register = false;
+		}
+
 		$this->migrate_deprecated_properties();
 
 		$this->views_path  = $path;
@@ -261,7 +276,12 @@ abstract class Page {
 		if ( $this->type !== 'tab' ) {
 			// Children are only built here; register() wires their hooks after this
 			// page's own, so the parent menu exists before its submenus are added.
-			$this->register_children( false );
+			++self::$building_children;
+			try {
+				$this->register_children( false );
+			} finally {
+				--self::$building_children;
+			}
 		}
 		$this->view = new View( $this );
 
