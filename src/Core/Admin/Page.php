@@ -259,7 +259,9 @@ abstract class Page {
 		$this->_children   = $children;
 		$this->generate_redirect();
 		if ( $this->type !== 'tab' ) {
-			$this->register_children( $auto_register );
+			// Children are only built here; register() wires their hooks after this
+			// page's own, so the parent menu exists before its submenus are added.
+			$this->register_children( false );
 		}
 		$this->view = new View( $this );
 
@@ -303,13 +305,21 @@ abstract class Page {
 
 	/**
 	 * Registers this page's WordPress hooks (admin_init, and admin_menu when the page
-	 * isn't a tab). Called automatically from the constructor unless it was built with
-	 * $auto_register = false.
+	 * isn't a tab), then its children's. Called automatically from the constructor
+	 * unless it was built with $auto_register = false.
+	 *
+	 * The order matters: add_submenu_page() must run after its parent's
+	 * add_menu_page(). A submenu added first is filed under the wrong hook name
+	 * (admin_page_{slug} instead of {parent}_page_{slug}), and WordPress then
+	 * answers the subpage with a 403.
 	 */
 	public function register(): void {
 		add_action( 'admin_init', [ $this, 'do_save' ] );
 		if ( $this->type !== 'tab' ) {
 			add_action( 'admin_menu', [ $this, 'register_menu' ] );
+		}
+		foreach ( $this->children_objects as $child ) {
+			$child->register();
 		}
 	}
 

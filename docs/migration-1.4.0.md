@@ -30,6 +30,10 @@ $box = new MyMetaBox( $view_path, auto_register: false );
 $box->register();
 ```
 
+For `Admin\Page`, `register()` also registers the page's children (sub-pages and tabs),
+after the page's own hooks, so the parent menu exists before its sub-menus. Call it on
+the top-level page only (since 1.4.1).
+
 This matters for anyone who wants to build an object graph (e.g. for testing, or to
 inspect/modify an instance before it starts reacting to WordPress) without immediately
 subscribing to hooks as a side effect of `new`.
