@@ -280,6 +280,9 @@ abstract class Theme {
 
 		add_filter( 'style_loader_src', [ $this, 'remove_version_scripts' ], 9999 );
 		add_filter( 'script_loader_src', [ $this, 'remove_version_scripts' ], 9999 );
+		// Script modules (the import map and <script type="module">, e.g. the Interactivity
+		// API) don't go through script_loader_src; WordPress 6.5+ gives them their own filter.
+		add_filter( 'script_module_loader_src', [ $this, 'remove_version_scripts' ], 9999 );
 
 		add_filter( 'rest_endpoints', [ $this, 'restrict_users_endpoints' ] );
 	}

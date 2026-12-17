@@ -31,7 +31,7 @@ return [
 ```
 
 - Scripts load in the footer with `defer`.
-- Query strings like `?ver=` are removed from other assets. Assets with a `version` keep theirs.
+- Query strings like `?ver=` are removed from other assets, script modules included (the import map and `<script type="module">`). Assets with a `version` keep theirs.
 
 ## Menus, sidebars, image sizes
 

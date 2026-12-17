@@ -168,7 +168,7 @@ Smaller improvements from `fixes-plan.md` that aren't defects and don't need a p
 - Support `wp_register_block_types_from_metadata_collection()` (WP 6.8) with a generated `blocks-manifest.php`, instead of reading `block.json` from disk per block on every request.
 - Allow `Gutenberg` subclasses to register simple server-rendered blocks without a `block.json` (WP 7.0 PHP-only blocks).
 - Extra user-enumeration hardening in `init_security()`: remove the users sitemap provider, optionally redirect `?author=N` for anonymous visitors, unset `/wp/v2/users/me`.
-- `remove_version_scripts` doesn't cover script modules (`wp_enqueue_script_module`, WP 6.5+); add a matching filter if consuming themes use modules or the Interactivity API.
+- `remove_version_scripts` doesn't cover script modules (`wp_enqueue_script_module`, WP 6.5+); add a matching filter if consuming themes use modules or the Interactivity API. **Done in 1.4.1.**
 - R13 (Annotations → PHP attributes for `@Table`/`@Column`) — direction only, see the table above.
 
 ---
