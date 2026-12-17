@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 1.4.1
+
+- Fixed admin subpages answering with a 403 since 1.4. `Admin\Page::__construct()` built and registered the child pages before the parent hooked its own `admin_menu`, so `add_submenu_page()` ran before the parent's `add_menu_page()`. WordPress then filed each subpage under `admin_page_{slug}` instead of `{parent}_page_{slug}`, and `user_can_access_admin_page()` refused it. The constructor now only builds the children, and `register()` wires the page's own hooks first, then its children's
+- `Admin\Page::register()` now also registers the page's children, so a page built with `$auto_register = false` gets its subpages and tabs registered too when `register()` is called (in 1.4 they were never registered, and they're not reachable from outside the page)
+- `remove_version_scripts` now also runs on `script_module_loader_src` (WordPress 6.5+), so script modules (the import map and `<script type="module">`, e.g. the Interactivity API) no longer leak the WordPress version on the front end
+
 ## Version 1.4
 
 - Added a PHPUnit + Brain Monkey test suite (`composer test`, 106 tests) covering every class in `src/Core`: `Annotations` parsing, `Database\Annotations`/`Entity`/`EntityManager` (`build_where()`, `insert()`/`update()`, table creation DDL), `Theme` (config merge/child-theme resolution, `setup_theme_support()`, asset versioning, capability granting), `Traits\ResolvesViewName`, `Admin\BulkAction`/`TermMeta`/`MetaBox`/`Page`/`Panel`/`View`, `RestController`, `Endpoint`, `Gutenberg`, `PostType` and `CliCommand`
