@@ -204,6 +204,29 @@ class ThemeTest extends TestCase {
 		$this->assertSame( '<h4>', $captured['before_title'] );
 		$this->assertSame( '</div>', $captured['after_widget'] );
 	}
+
+	public function test_author_protection_is_on_by_default_with_the_configured_extra_roles(): void {
+		$theme       = $this->build();
+		$config_prop = new \ReflectionProperty( Theme::class, 'configuration' );
+		$config_prop->setValue( $theme, [ 'author_roles' => [ 'blog_author' ], 'author_protection' => [ 'post_types' => [ 'post' ] ] ] );
+
+		$this->invoke( $theme, 'init_author_protection' );
+
+		$protection = $theme->get_author_protection();
+		$this->assertInstanceOf( \Netivo\Core\Authors\AuthorProtection::class, $protection );
+		$this->assertSame( [ 'author', 'blog_author' ], $protection->get_roles() );
+		$this->assertSame( [ 'post' ], $protection->get_post_types() );
+	}
+
+	public function test_author_protection_can_be_turned_off_in_configuration(): void {
+		$theme       = $this->build();
+		$config_prop = new \ReflectionProperty( Theme::class, 'configuration' );
+		$config_prop->setValue( $theme, [ 'author_protection' => false ] );
+
+		$this->invoke( $theme, 'init_author_protection' );
+
+		$this->assertNull( $theme->get_author_protection() );
+	}
 }
 
 class ThemeTestModuleA {
