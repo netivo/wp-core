@@ -17,3 +17,4 @@ define( 'EP_NONE', 0 );
 
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 require_once __DIR__ . '/stubs/wp-cli-stub.php';
+require_once __DIR__ . '/stubs/wp-classes-stub.php';
