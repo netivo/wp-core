@@ -1,5 +1,18 @@
 # Changelog
 
+## Version 1.5.0
+
+- Added author protection (`Authors\AuthorProtection`, on by default; see `docs/authors.md`): every post belongs to a user who counts as an author, so an administrator's login never shows up as a post's author (SEO schema, author archives, feeds, oEmbed, REST API)
+  - A user counts as an author when all their roles are author roles: `author`, plus `'author_roles' => [...]` from `main.config.php`
+  - A default author, "Autor <site name>" (login `autor-<site-slug>`, or `-1`, `-2`, … when a non-author has that login), is created on every site when the theme is activated or on the first admin page load
+  - Saving a post with a non-author as its author, in any way, gives it the default author and keeps the original author's ID in the hidden `_nt_original_author` meta; auto-drafts are left to the editor
+  - The block editor (WordPress 6.6+, through `editor.preSavePost`) and the classic editor ask which author to use before such a post is saved; cancelling stops the save
+  - The author dropdowns (block editor, classic editor, quick and bulk edit) and the users sitemap list only authors
+  - A sweep moves existing posts of non-authors to the default author: once after the update, daily, when a user stops counting as an author, and on demand with `wp netivo authors sweep [--dry-run]`
+  - Author archives of non-authors (including `?author=<ID>`) redirect to the home page with a 301, before WordPress would redirect to `/author/<login>/`
+  - On the front end, `the_modified_author()` shows the post's author when its last editor isn't an author
+  - `'author_protection' => false` in `main.config.php` turns it off; `'author_protection' => [ 'post_types' => [...] ]` limits it to those post types (default: every public one)
+
 ## Version 1.4.2
 
 - Fixed the 1.4.1 menu-order fix not reaching subpages whose class overrides the constructor without an `$auto_register` parameter, e.g. `__construct( $path, $children ) { parent::__construct( $path, $children ); }`, which is how most themes write it. Such a child still hooked `admin_menu` inside its own constructor, before its parent, and the parent's later `register()` didn't move it, so the subpage still answered with a 403. A page built by its parent's `register_children()` now never registers itself, whatever its constructor passes on; the parent's `register()` registers it after the parent's own hooks
