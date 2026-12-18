@@ -65,6 +65,20 @@ class ThemeTest extends TestCase {
 		$this->assertSame( [ '/wp/v2/posts' => 'kept' ], $result );
 	}
 
+	public function test_init_security_strips_versions_from_styles_scripts_and_script_modules(): void {
+		$filters = [];
+		Functions\when( 'add_filter' )->alias( function ( string $hook, $callback ) use ( &$filters ) {
+			if ( is_array( $callback ) && 'remove_version_scripts' === $callback[1] ) {
+				$filters[] = $hook;
+			}
+		} );
+		Functions\when( 'remove_action' )->justReturn( true );
+
+		$this->invoke( $this->build(), 'init_security' );
+
+		$this->assertSame( [ 'style_loader_src', 'script_loader_src', 'script_module_loader_src' ], $filters );
+	}
+
 	public function test_remove_version_scripts_strips_the_ver_query_arg_on_the_front_end(): void {
 		Functions\when( 'is_admin' )->justReturn( false );
 		Functions\when( 'remove_query_arg' )->justReturn( 'https://example.test/style.css' );

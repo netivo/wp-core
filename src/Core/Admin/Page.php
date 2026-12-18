@@ -43,6 +43,13 @@ abstract class Page {
 	 * Maps each deprecated `_`-prefixed property to its replacement and original
 	 * default, so migrate_deprecated_properties() can detect a subclass override.
 	 */
+	/**
+	 * How many pages are building their children right now (see __construct()).
+	 *
+	 * @var int
+	 */
+	private static int $building_children = 0;
+
 	private const DEPRECATED_PROPERTIES = [
 		'_name'       => [ 'name', '' ],
 		'_type'       => [ 'type', 'main' ],
@@ -251,6 +258,14 @@ abstract class Page {
 	 *                             previous behaviour.
 	 */
 	public function __construct( $path, $children, bool $auto_register = true ) {
+		// A child built by its parent's register_children() never registers itself,
+		// even when its subclass constructor doesn't pass $auto_register on (most
+		// themes override __construct( $path, $children )). The parent's register()
+		// registers it after the parent's own hooks.
+		if ( self::$building_children > 0 ) {
+			$auto_register = false;
+		}
+
 		$this->migrate_deprecated_properties();
 
 		$this->views_path  = $path;
@@ -259,7 +274,14 @@ abstract class Page {
 		$this->_children   = $children;
 		$this->generate_redirect();
 		if ( $this->type !== 'tab' ) {
-			$this->register_children( $auto_register );
+			// Children are only built here; register() wires their hooks after this
+			// page's own, so the parent menu exists before its submenus are added.
+			++self::$building_children;
+			try {
+				$this->register_children( false );
+			} finally {
+				--self::$building_children;
+			}
 		}
 		$this->view = new View( $this );
 
@@ -303,13 +325,21 @@ abstract class Page {
 
 	/**
 	 * Registers this page's WordPress hooks (admin_init, and admin_menu when the page
-	 * isn't a tab). Called automatically from the constructor unless it was built with
-	 * $auto_register = false.
+	 * isn't a tab), then its children's. Called automatically from the constructor
+	 * unless it was built with $auto_register = false.
+	 *
+	 * The order matters: add_submenu_page() must run after its parent's
+	 * add_menu_page(). A submenu added first is filed under the wrong hook name
+	 * (admin_page_{slug} instead of {parent}_page_{slug}), and WordPress then
+	 * answers the subpage with a 403.
 	 */
 	public function register(): void {
 		add_action( 'admin_init', [ $this, 'do_save' ] );
 		if ( $this->type !== 'tab' ) {
 			add_action( 'admin_menu', [ $this, 'register_menu' ] );
+		}
+		foreach ( $this->children_objects as $child ) {
+			$child->register();
 		}
 	}
 

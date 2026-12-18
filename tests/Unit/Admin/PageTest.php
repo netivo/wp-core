@@ -159,6 +159,80 @@ class PageTest extends TestCase {
 		$main->register();
 		$this->assertSame( [ 'admin_init', 'admin_menu' ], $calls );
 	}
+
+	public function test_a_parent_hooks_its_admin_menu_before_its_subpages(): void {
+		// Regression test: 1.4 built and registered the child pages before the parent
+		// hooked its own admin_menu, so add_submenu_page() ran before add_menu_page().
+		// WordPress then filed the subpages under the wrong hook name and answered them
+		// with a 403.
+		$menu_pages = [];
+		Functions\when( 'add_action' )->alias( function ( string $hook, $callback ) use ( &$menu_pages ) {
+			if ( 'admin_menu' === $hook ) {
+				$menu_pages[] = get_class( $callback[0] );
+			}
+		} );
+
+		new TestMainPage( '/views', [
+			[ 'class' => TestSubPage::class ],
+		] );
+
+		$this->assertSame( [ TestMainPage::class, TestSubPage::class ], $menu_pages );
+	}
+
+	public function test_a_subpage_whose_constructor_drops_auto_register_still_hooks_after_its_parent(): void {
+		// Regression test for 1.4.1: themes override __construct( $path, $children ) and
+		// call parent::__construct( $path, $children ), so $auto_register = false from
+		// register_children() never reached Page. The child then hooked admin_menu inside
+		// its own constructor, before the parent, and re-adding the same callback later
+		// doesn't move it in WordPress, so the subpage was refused again.
+		$menu_pages = [];
+		Functions\when( 'add_action' )->alias( function ( string $hook, $callback ) use ( &$menu_pages ) {
+			if ( 'admin_menu' === $hook ) {
+				$menu_pages[] = get_class( $callback[0] );
+			}
+		} );
+
+		new TestMainPage( '/views', [
+			[ 'class' => TestSubPageWithOwnConstructor::class ],
+		] );
+
+		$this->assertSame( [ TestMainPage::class, TestSubPageWithOwnConstructor::class ], $menu_pages );
+	}
+
+	public function test_a_page_built_on_its_own_after_a_parent_still_auto_registers(): void {
+		$calls = 0;
+		Functions\when( 'add_action' )->alias( function () use ( &$calls ) {
+			$calls++;
+		} );
+
+		new TestMainPage( '/views', [
+			[ 'class' => TestSubPageWithOwnConstructor::class ],
+		] );
+		$calls = 0;
+
+		new TestSubPage( '/views', [] );
+		$this->assertSame( 2, $calls );
+	}
+
+	public function test_register_also_registers_the_children_after_opting_out_of_auto_register(): void {
+		$calls = [];
+		Functions\when( 'add_action' )->alias( function ( string $hook, $callback ) use ( &$calls ) {
+			$calls[] = $hook . ':' . get_class( $callback[0] );
+		} );
+
+		$main = new TestMainPage( '/views', [
+			[ 'class' => TestSubPage::class ],
+		], false );
+		$this->assertSame( [], $calls );
+
+		$main->register();
+		$this->assertSame( [
+			'admin_init:' . TestMainPage::class,
+			'admin_menu:' . TestMainPage::class,
+			'admin_init:' . TestSubPage::class,
+			'admin_menu:' . TestSubPage::class,
+		], $calls );
+	}
 }
 
 class NewStylePage extends Page {
@@ -186,6 +260,35 @@ class TestMainPage extends Page {
 
 	public function get_redirect_url(): string {
 		return $this->_redirect_url;
+	}
+}
+
+class TestSubPage extends Page {
+	protected string $type      = 'subpage';
+	protected string $menu_slug = 'sub-page';
+	protected string $parent    = 'main-page';
+
+	public function do_action(): void {
+	}
+
+	public function save(): void {
+	}
+}
+
+class TestSubPageWithOwnConstructor extends Page {
+	protected string $type      = 'subpage';
+	protected string $menu_slug = 'sub-page-own-constructor';
+	protected string $parent    = 'main-page';
+
+	// Like the theme subclasses: no $auto_register parameter to pass on.
+	public function __construct( $path, $children ) {
+		parent::__construct( $path, $children );
+	}
+
+	public function do_action(): void {
+	}
+
+	public function save(): void {
 	}
 }
 
