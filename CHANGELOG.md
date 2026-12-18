@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 1.4.3
+
+- `CHANGELOG.md` is no longer part of the package themes install (`export-ignore` in `.gitattributes`). Themes ship `vendor/` to the server, so the file could be read on the live site (`…/vendor/netivo/wp-core/CHANGELOG.md`) and told anyone the exact wp-core version and its fixed bugs. It stays in the repository
+
 ## Version 1.4.2
 
 - Fixed the 1.4.1 menu-order fix not reaching subpages whose class overrides the constructor without an `$auto_register` parameter, e.g. `__construct( $path, $children ) { parent::__construct( $path, $children ); }`, which is how most themes write it. Such a child still hooked `admin_menu` inside its own constructor, before its parent, and the parent's later `register()` didn't move it, so the subpage still answered with a 403. A page built by its parent's `register_children()` now never registers itself, whatever its constructor passes on; the parent's `register()` registers it after the parent's own hooks
