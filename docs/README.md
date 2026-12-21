@@ -12,6 +12,7 @@ This guide covers how to use the library. It does not document every class; the 
 - [Database](database.md): entities, annotations, queries.
 - [Frontend](frontend.md): post types and taxonomies, assets, menus, sidebars, image sizes, endpoints, REST routes, Gutenberg blocks, widgets, customizer.
 - [WP-CLI commands](cli.md): commands with `--dry-run`, enabled through `modules.cli`.
+- [Author protection](authors.md): posts always belong to an author, never to an administrator; the default author, the editor dialog, the sweep.
 
 ## Quick start
 
