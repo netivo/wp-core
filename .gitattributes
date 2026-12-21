@@ -13,3 +13,7 @@
 /AGENTS.md export-ignore
 /CLAUDE.md export-ignore
 /GEMINI.md export-ignore
+
+# Themes ship vendor/ to the server, so anything in the package can be read on
+# the live site. Keep out files that reveal which version a site runs.
+/CHANGELOG.md export-ignore
