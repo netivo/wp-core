@@ -9,6 +9,7 @@
 
 namespace Netivo\Core;
 
+use Netivo\Core\Authors\AuthorProtection;
 use Netivo\Core\Database\EntityManager;
 use WP_Term_Query;
 
@@ -71,6 +72,13 @@ abstract class Theme {
 	protected string $view_path = '';
 
 	/**
+	 * Keeps posts assigned to authors only, unless turned off in configuration.
+	 *
+	 * @var AuthorProtection|null
+	 */
+	protected ?AuthorProtection $author_protection = null;
+
+	/**
 	 * Theme constructor inits all necessary data.
 	 */
 	protected function __construct() {
@@ -83,6 +91,7 @@ abstract class Theme {
 		}
 
 		$this->init_security();
+		$this->init_author_protection();
 		$this->init_front_site();
 		$this->init_customizer();
 		$this->init_database();
@@ -285,6 +294,35 @@ abstract class Theme {
 		add_filter( 'script_module_loader_src', [ $this, 'remove_version_scripts' ], 9999 );
 
 		add_filter( 'rest_endpoints', [ $this, 'restrict_users_endpoints' ] );
+	}
+
+	/**
+	 * Starts the author protection (see AuthorProtection), configured in main.config.php:
+	 * 'author_protection' => false turns it off, 'author_protection' => [ 'post_types' => [...] ]
+	 * limits it to those post types (default: every public one), and 'author_roles' => [...]
+	 * adds roles that count as an author besides `author`.
+	 *
+	 * @return void
+	 */
+	protected function init_author_protection(): void {
+		$config = $this->configuration['author_protection'] ?? [];
+		if ( false === $config ) {
+			return;
+		}
+
+		$post_types = ( is_array( $config ) && ! empty( $config['post_types'] ) ) ? array_values( (array) $config['post_types'] ) : null;
+		$roles      = array_values( (array) ( $this->configuration['author_roles'] ?? [] ) );
+
+		$this->author_protection = new AuthorProtection( $roles, $post_types );
+	}
+
+	/**
+	 * The theme's author protection, or null when it's turned off.
+	 *
+	 * @return AuthorProtection|null
+	 */
+	public function get_author_protection(): ?AuthorProtection {
+		return $this->author_protection;
 	}
 
 	/**
